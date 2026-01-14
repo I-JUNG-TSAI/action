@@ -34,6 +34,43 @@ export default function App() {
 
   // --- Effect 邏輯 ---
 
+  // 新增：解決手機版上下白邊問題 (設定全域背景與 Theme Color)
+  useEffect(() => {
+    // 1. 設定全域背景色 (避免 iOS Safari 回彈或安全區域露出白色)
+    // 使用 Slate-950 (#020617)
+    const darkColor = '#020617';
+    
+    // 保存原始樣式以便 cleanup (雖然在這個單頁應用中通常不需要還原，但這是好習慣)
+    const originalBodyBg = document.body.style.backgroundColor;
+    const originalHtmlBg = document.documentElement.style.backgroundColor;
+
+    document.body.style.backgroundColor = darkColor;
+    document.documentElement.style.backgroundColor = darkColor;
+
+    // 2. 動態設定 Meta Theme Color (讓瀏覽器網址列/狀態列變色)
+    let metaTheme = document.querySelector('meta[name="theme-color"]');
+    let createdMeta = false;
+    
+    if (!metaTheme) {
+        metaTheme = document.createElement('meta');
+        metaTheme.name = 'theme-color';
+        document.head.appendChild(metaTheme);
+        createdMeta = true;
+    }
+    const originalThemeColor = metaTheme.content;
+    metaTheme.content = darkColor;
+
+    return () => {
+        document.body.style.backgroundColor = originalBodyBg;
+        document.documentElement.style.backgroundColor = originalHtmlBg;
+        if (createdMeta) {
+            document.head.removeChild(metaTheme);
+        } else {
+            metaTheme.content = originalThemeColor;
+        }
+    };
+  }, []);
+
   // 需求 2: 當 items 變動時，自動存入 localStorage
   useEffect(() => {
     localStorage.setItem('focus_list_items', JSON.stringify(items));
@@ -284,7 +321,8 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center p-0 sm:p-4 font-sans">
+    // 修改外層 bg-black 為 bg-slate-950 以求一致
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-0 sm:p-4 font-sans">
       {/* 模擬手機外框 */}
       <div className="w-full max-w-md h-[100dvh] sm:h-[800px] bg-slate-950 sm:rounded-[2.5rem] sm:border-[8px] sm:border-slate-800 shadow-2xl shadow-blue-900/20 overflow-hidden relative">
         <div className="hidden sm:block absolute top-0 left-1/2 transform -translate-x-1/2 w-32 h-6 bg-slate-800 rounded-b-xl z-20 border-b border-x border-slate-900"></div>
@@ -297,6 +335,11 @@ export default function App() {
       </div>
       
       <style>{`
+        /* 全域樣式補強，防止回彈露出白色背景 */
+        html, body {
+            background-color: #020617; /* Slate-950 */
+            overscroll-behavior-y: none; /* 阻止 iOS Safari 彈性捲動露出背景 */
+        }
         @keyframes fade-in {
           from { opacity: 0; transform: translateY(10px); }
           to { opacity: 1; transform: translateY(0); }
